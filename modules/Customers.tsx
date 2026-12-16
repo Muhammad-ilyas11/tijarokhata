@@ -98,14 +98,14 @@ export default function Customers() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-xl font-bold"><Users size={22} />{t("customers")}</h2>
+        <h2 className="flex items-center gap-2 text-lg font-bold sm:text-xl"><Users size={22} />{t("customers")}</h2>
         <div className="flex gap-2">
           <Btn variant="ghost" onClick={exportCSV}><Download size={16} />{t("exportCSV")}</Btn>
           <Btn onClick={openAdd}><Plus size={16} />{t("addCustomer")}</Btn>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {([[t("customers"), String(state.customers.length)], ["Total Bought", money(totals.bought)], [t("paid"), money(totals.paid)], [t("receivables"), money(totals.receivable)]] as [string, string][]).map(([label, v]) => (
           <Card key={label}><div className="text-xs text-slate-500 dark:text-slate-400">{label}</div><div className="truncate text-lg font-bold">{v}</div></Card>
         ))}

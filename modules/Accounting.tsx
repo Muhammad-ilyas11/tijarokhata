@@ -170,14 +170,14 @@ export default function Accounting() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold">{t("accounting")}</h2>
+        <h2 className="text-lg font-bold sm:text-xl">{t("accounting")}</h2>
         <div className="flex gap-2">
           <Btn variant="ghost" onClick={() => downloadCSV(`accounting-${tab}.csv`, csvForTab())}><Download size={16} />{t("exportCSV")}</Btn>
           <Btn variant="ghost" onClick={() => window.print()}><Printer size={16} />{t("print")}</Btn>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         <Stat label={t("cash")} value={m(stats.cash)} icon={<Wallet size={20} />} tone="bg-emerald-100 text-emerald-700 dark:bg-emerald-950" />
         <Stat label={t("bank")} value={m(stats.bank)} icon={<Landmark size={20} />} tone="bg-sky-100 text-sky-700 dark:bg-sky-950" />
         <Stat label={t("receivables")} value={m(stats.receivables)} icon={<TrendingUp size={20} />} tone="bg-amber-100 text-amber-700 dark:bg-amber-950" />

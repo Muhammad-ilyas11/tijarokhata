@@ -174,7 +174,7 @@ export default function Inventory() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">{t("inventory")}</h2>
+        <h2 className="text-lg font-bold sm:text-xl">{t("inventory")}</h2>
         <div className="flex flex-wrap gap-2">
           <Btn variant="ghost" onClick={() => setShowLedger((v) => !v)}><ListOrdered size={16} />{showLedger ? l("hideLedger") : l("showLedger")}</Btn>
           <Btn variant="soft" onClick={exportProducts}><Download size={16} />{t("exportCSV")}</Btn>
@@ -182,7 +182,7 @@ export default function Inventory() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 xl:grid-cols-5">
         <Stat label={l("costValue")} value={money(valuation.cost)} icon={<Boxes size={20} />} tone="bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300" />
         <Stat label={l("retailValue")} value={money(valuation.retail)} icon={<Boxes size={20} />} tone="bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" />
         <Stat label={l("potential")} value={money(valuation.retail - valuation.cost)} icon={<Boxes size={20} />} tone="bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300" />

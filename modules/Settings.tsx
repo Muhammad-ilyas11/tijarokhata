@@ -69,7 +69,7 @@ export default function Settings() {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-bold">{t("settings")}</h2>
+      <h2 className="text-lg font-bold sm:text-xl">{t("settings")}</h2>
 
       <Card>
         <h3 className="mb-3 font-bold">{t("businessName")} / Profile</h3>

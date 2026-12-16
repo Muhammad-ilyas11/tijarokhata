@@ -115,32 +115,46 @@ export default function Dashboard({ go }: { go: (v: View) => void }) {
     { key: "all", label: l("all") }, { key: "today", label: l("today") },
     { key: "7d", label: l("d7") }, { key: "30d", label: l("d30") },
   ];
-  const axisTick = { fontSize: 11, fill: "#94a3b8" };
+  const axisTick = { fontSize: 10, fill: "#94a3b8" };
   const tipFmt = (v: unknown) => money(Number(v ?? 0));
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-3 sm:space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div>
-          <h2 className="text-xl font-bold">{t("dashboard")}</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{state.business.name} · {fmtDate(isoDaysAgo(0), lang)}</p>
+          <h2 className="text-lg font-bold sm:text-xl">{t("dashboard")}</h2>
+          <p className="truncate text-xs text-slate-500 sm:text-sm dark:text-slate-400">{state.business.name} · {fmtDate(isoDaysAgo(0), lang)}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-xl border border-slate-200 p-1 dark:border-slate-700" role="group" aria-label="Date range">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="grid grid-cols-4 rounded-xl border border-slate-200 p-1 dark:border-slate-700 sm:flex" role="group" aria-label="Date range">
             {ranges.map((r) => (
               <button key={r.key} type="button" onClick={() => setRange(r.key)}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${range === r.key ? "bg-emerald-600 text-white" : "text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"}`}>
+                className={`truncate rounded-lg px-1.5 py-1.5 text-xs sm:px-3 sm:text-sm font-medium transition ${range === r.key ? "bg-emerald-600 text-white" : "text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"}`}>
                 {r.label}
               </button>
             ))}
           </div>
-          <Btn onClick={() => go("sales")}><Plus size={16} />{t("newSale")}</Btn>
-          <Btn variant="soft" onClick={() => go("purchases")}><Plus size={16} />{t("newPurchase")}</Btn>
-          <Btn variant="ghost" onClick={() => go("inventory")}><Plus size={16} />{t("addProduct")}</Btn>
+          <div className="grid grid-cols-3 gap-1.5 sm:flex sm:gap-2">
+            <Btn onClick={() => go("sales")}><Plus size={15} /><span className="truncate">{t("newSale")}</span></Btn>
+            <Btn variant="soft" onClick={() => go("purchases")}><Plus size={15} /><span className="truncate">{t("newPurchase")}</span></Btn>
+            <Btn variant="ghost" onClick={() => go("inventory")}><Plus size={15} /><span className="truncate">{t("addProduct")}</span></Btn>
+          </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+      <Card className="!p-3 sm:!p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-sm font-bold">{l("monthly")}</div>
+          <Badge tone={period.net >= 0 ? "green" : "red"}>{t("netProfit")}: {money(period.net)}{period.sales > 0 ? ` · ${Math.round((period.net / period.sales) * 100)}%` : ""}</Badge>
+        </div>
+        <div className="mt-2 grid grid-cols-3 gap-2 text-center text-[11px] text-slate-500 dark:text-slate-400 sm:text-xs">
+          <div className="rounded-lg bg-emerald-50 px-1 py-2 dark:bg-emerald-950"><div className="truncate font-bold text-emerald-700 dark:text-emerald-300">{money(period.sales)}</div>{t("sales")}</div>
+          <div className="rounded-lg bg-amber-50 px-1 py-2 dark:bg-amber-950"><div className="truncate font-bold text-amber-700 dark:text-amber-300">{money(period.purchases)}</div>{t("purchases")}</div>
+          <div className="rounded-lg bg-red-50 px-1 py-2 dark:bg-red-950"><div className="truncate font-bold text-red-600 dark:text-red-300">{money(period.expenses)}</div>{t("expenses")}</div>
+        </div>
+      </Card>
+
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 xl:grid-cols-4">
         <Stat label={t("totalSales")} value={money(period.sales)} icon={<ShoppingCart size={20} />} tone={tone.green} />
         <Stat label={t("totalPurchases")} value={money(period.purchases)} icon={<ShoppingBag size={20} />} tone={tone.amber} />
         <Stat label={t("grossProfit")} value={money(period.gross)} icon={<TrendingUp size={20} />} tone={tone.green} />
@@ -157,15 +171,15 @@ export default function Dashboard({ go }: { go: (v: View) => void }) {
         <Stat label={l("inventoryValue")} value={money(stats.inventoryValue)} icon={<Boxes size={20} />} tone={tone.blue} />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-3 sm:gap-4 xl:grid-cols-2">
         <Card>
-          <h3 className="mb-3 font-bold">{l("daily")}</h3>
-          <div dir="ltr">
-            <ResponsiveContainer width="100%" height={260}>
+          <h3 className="mb-2 text-[15px] font-bold sm:mb-3 sm:text-base">{l("daily")}</h3>
+          <div dir="ltr" className="h-[205px] sm:h-[260px]">
+            <ResponsiveContainer width="100%" height="100%">
               <BarChart data={daily}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="date" tick={axisTick} />
-                <YAxis tick={axisTick} width={70} tickFormatter={(v: number) => v.toLocaleString()} />
+                <YAxis tick={axisTick} width={44} tickFormatter={(v: number) => v.toLocaleString()} />
                 <Tooltip formatter={tipFmt} />
                 <Legend />
                 <Bar dataKey={t("sales")} fill="#059669" radius={[6, 6, 0, 0]} />
@@ -175,13 +189,13 @@ export default function Dashboard({ go }: { go: (v: View) => void }) {
           </div>
         </Card>
         <Card>
-          <h3 className="mb-3 font-bold">{l("monthly")}</h3>
-          <div dir="ltr">
-            <ResponsiveContainer width="100%" height={260}>
+          <h3 className="mb-2 text-[15px] font-bold sm:mb-3 sm:text-base">{l("monthly")}</h3>
+          <div dir="ltr" className="h-[205px] sm:h-[260px]">
+            <ResponsiveContainer width="100%" height="100%">
               <LineChart data={monthly}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="month" tick={axisTick} />
-                <YAxis tick={axisTick} width={70} tickFormatter={(v: number) => v.toLocaleString()} />
+                <YAxis tick={axisTick} width={44} tickFormatter={(v: number) => v.toLocaleString()} />
                 <Tooltip formatter={tipFmt} />
                 <Legend />
                 <Line type="monotone" dataKey={t("sales")} stroke="#059669" strokeWidth={2.5} dot={{ r: 3 }} />
@@ -193,14 +207,14 @@ export default function Dashboard({ go }: { go: (v: View) => void }) {
         </Card>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-3 sm:gap-4 xl:grid-cols-3">
         <Card>
-          <h3 className="mb-3 font-bold">{l("expCat")}</h3>
+          <h3 className="mb-2 text-[15px] font-bold sm:mb-3 sm:text-base">{l("expCat")}</h3>
           {expensePie.length === 0 ? <Empty text={t("noData")} /> : (
             <div dir="ltr">
               <ResponsiveContainer width="100%" height={260}>
                 <PieChart>
-                  <Pie data={expensePie} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={85} paddingAngle={2}>
+                  <Pie data={expensePie} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={68} paddingAngle={2}>
                     {expensePie.map((entry, i) => <Cell key={entry.name} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
                   </Pie>
                   <Tooltip formatter={tipFmt} />
@@ -251,7 +265,7 @@ export default function Dashboard({ go }: { go: (v: View) => void }) {
         </Card>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-3 sm:gap-4 xl:grid-cols-2">
         <Card>
           <div className="mb-3 flex items-center justify-between">
             <h3 className="font-bold">{t("recentTransactions")}</h3>

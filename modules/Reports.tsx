@@ -140,7 +140,7 @@ export default function Reports() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold">{t("reports")}</h2>
+        <h2 className="text-lg font-bold sm:text-xl">{t("reports")}</h2>
         <div className="flex gap-2">
           <Btn variant="ghost" onClick={() => downloadCSV(`report-${report}${meta.period ? "-" + period : ""}.csv`, [built.headers, ...built.rows, ...(built.totals ? [built.totals] : [])])}><Download size={16} />{t("exportCSV")}</Btn>
           <Btn variant="ghost" onClick={() => window.print()}><Printer size={16} />{t("print")}</Btn>

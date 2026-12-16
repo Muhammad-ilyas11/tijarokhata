@@ -129,7 +129,7 @@ export default function Sales() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-xl font-bold"><ShoppingCart size={22} />{t("sales")}</h2>
+        <h2 className="flex items-center gap-2 text-lg font-bold sm:text-xl"><ShoppingCart size={22} />{t("sales")}</h2>
         <Btn variant="ghost" onClick={exportCSV}><Download size={16} />{t("exportCSV")}</Btn>
       </div>
 

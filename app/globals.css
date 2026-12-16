@@ -1,7 +1,13 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 @theme { --font-sans: ui-sans-system, system-ui, "Segoe UI", Roboto, "Noto Nastaliq Urdu", sans-serif; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html, body { max-width: 100%; overflow-x: hidden; }
+* { -webkit-tap-highlight-color: transparent; }
+@media (max-width: 640px) {
+  input, select, textarea { font-size: 16px !important; } /* prevent Android/iOS focus zoom */
+  .recharts-legend-wrapper { font-size: 11px; }
+}
 body { @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100; }
 @media print {
   .no-print { display: none !important; }

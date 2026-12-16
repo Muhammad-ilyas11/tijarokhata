@@ -159,20 +159,20 @@ export default function Onboarding() {
   ];
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-sky-50 p-4 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950">
-      <div className="w-full max-w-3xl rounded-3xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-800 dark:bg-slate-900 sm:p-8">
-        <div className="mb-6 text-center">
-          <h1 className="text-3xl font-extrabold text-emerald-700 dark:text-emerald-400">{t("appName")}</h1>
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-sky-50 p-2.5 sm:p-4 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950">
+      <div className="w-full max-w-3xl rounded-2xl border border-slate-200 bg-white p-4 sm:rounded-3xl shadow-xl dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+        <div className="mb-4 text-center sm:mb-6">
+          <h1 className="text-2xl font-extrabold sm:text-3xl text-emerald-700 dark:text-emerald-400">{t("appName")}</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t("tagline")}</p>
-          <h2 className="mt-4 text-xl font-bold">{t("welcome")}</h2>
+          <h2 className="mt-4 text-lg font-bold sm:text-xl">{t("welcome")}</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">{t("setupBusiness")}</p>
         </div>
 
-        <ol className="mb-6 grid grid-cols-4 gap-2">
+        <ol className="mb-4 grid grid-cols-4 gap-1.5 sm:mb-6 sm:gap-2">
           {steps.map((s, i) => (
             <li key={s.label}>
               <button type="button" disabled={i > step} onClick={() => i < step && setStep(i)}
-                className={`flex w-full flex-col items-center gap-1 rounded-2xl px-2 py-3 text-center text-xs font-medium transition ${i === step ? "bg-emerald-600 text-white" : i < step ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-300" : "bg-slate-50 text-slate-400 dark:bg-slate-800"}`}>
+                className={`flex w-full flex-col items-center gap-1 rounded-xl px-1 py-2 sm:rounded-2xl sm:px-2 sm:py-3 text-center text-xs font-medium transition ${i === step ? "bg-emerald-600 text-white" : i < step ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-300" : "bg-slate-50 text-slate-400 dark:bg-slate-800"}`}>
                 {i < step ? <Check size={18} /> : s.icon}
                 <span className="hidden sm:block">{s.label}</span>
               </button>

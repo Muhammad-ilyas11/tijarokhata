@@ -73,14 +73,14 @@ export default function Branches() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold">{t("branches")}</h2>
+        <h2 className="text-lg font-bold sm:text-xl">{t("branches")}</h2>
         <div className="flex gap-2">
           <Btn variant="soft" onClick={() => openWh()}><Plus size={16} />{t("addWarehouse")}</Btn>
           <Btn onClick={() => openBranch()}><Plus size={16} />{t("addBranch")}</Btn>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         <Stat label={`Consolidated ${t("totalSales")}`} value={m(totals.sales)} icon={<TrendingUp size={20} />} tone="bg-emerald-100 text-emerald-700 dark:bg-emerald-950" />
         <Stat label={`Consolidated ${t("totalPurchases")}`} value={m(totals.purchases)} icon={<Building2 size={20} />} tone="bg-sky-100 text-sky-700 dark:bg-sky-950" />
         <Stat label={`Consolidated ${t("grossProfit")}`} value={m(totals.profit)} icon={<TrendingUp size={20} />} tone="bg-amber-100 text-amber-700 dark:bg-amber-950" />

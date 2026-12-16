@@ -71,7 +71,7 @@ export default function Purchases() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-xl font-bold"><Truck size={22} />{t("purchases")}</h2>
+        <h2 className="flex items-center gap-2 text-lg font-bold sm:text-xl"><Truck size={22} />{t("purchases")}</h2>
         <Btn variant="ghost" onClick={exportCSV}><Download size={16} />{t("exportCSV")}</Btn>
       </div>
 

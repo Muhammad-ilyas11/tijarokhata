@@ -72,7 +72,7 @@ export default function Employees() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold">{t("employees")}</h2>
+        <h2 className="text-lg font-bold sm:text-xl">{t("employees")}</h2>
         <Btn onClick={() => openForm()}><Plus size={16} />{t("addEmployee")}</Btn>
       </div>
 
@@ -94,7 +94,7 @@ export default function Employees() {
           server-side enforcement comes with Supabase Auth + Row Level Security in Phase 2.
         </p>
         <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-          <table className="w-full min-w-[760px] text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-xs [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-slate-400 [&_tbody_tr]:border-t [&_tbody_tr]:border-slate-100 dark:[&_tbody_tr]:border-slate-800">
+          <table className="w-full min-w-[560px] sm:min-w-[760px] text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-xs [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-slate-400 [&_tbody_tr]:border-t [&_tbody_tr]:border-slate-100 dark:[&_tbody_tr]:border-slate-800">
             <thead><tr><th>{t("role")}</th>{PERMISSIONS.map((p) => <th key={p} className="!normal-case !tracking-normal">{p}</th>)}</tr></thead>
             <tbody>{ROLES.map((role) => (
               <tr key={role}><td className="font-medium">{role}</td>
