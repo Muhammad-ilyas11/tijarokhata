@@ -230,6 +230,15 @@ export default function Sales() {
     URL.revokeObjectURL(a.href);
   };
 
+  const whatsappInvoice = (s: Sale) => {
+    const customer = state.customers.find((c) => c.id === s.customerId);
+    let phone = (customer?.phone || "").replace(/\D/g, "");
+    if (phone.startsWith("00")) phone = phone.slice(2);
+    if (phone.startsWith("0")) phone = `92${phone.slice(1)}`;
+    if (!phone) { notify("کسٹمر کا WhatsApp نمبر محفوظ نہیں — پہلے کسٹمر میں نمبر لکھیں"); return; }
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(invoiceText(s))}`, "_blank");
+  };
+
   const shareInvoice = async (s: Sale) => {
     const text = invoiceText(s);
     if (navigator.share) {
@@ -458,7 +467,7 @@ export default function Sales() {
             <div className="flex flex-wrap gap-2 print:hidden">
               <Btn onClick={() => window.print()}><Printer size={16} />{t("print")}</Btn>
               <Btn variant="soft" onClick={() => void shareInvoice(invoice)}><Share2 size={16} />{t("share")}</Btn>
-              <Btn variant="soft" onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(invoiceText(invoice))}`, "_blank")}><MessageCircle size={16} />WhatsApp</Btn>
+              <Btn variant="soft" onClick={() => whatsappInvoice(invoice)}><MessageCircle size={16} />WhatsApp</Btn>
               <Btn variant="ghost" onClick={() => downloadInvoice(invoice, "txt")}><Download size={16} />.txt</Btn>
               <Btn variant="ghost" onClick={() => downloadInvoice(invoice, "html")}><Download size={16} />.html</Btn>
             </div>
