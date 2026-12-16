@@ -7,6 +7,7 @@ import { Badge, Btn, Card, Empty, Field, Input, Modal, Select, TableWrap } from 
 import type { LineItem, Product, Sale } from "@/types";
 import { parseBillCommand, applyBillActions, type BillState } from "@/lib/bill";
 import { voiceLangFor } from "@/lib/voice";
+import BillPhoto, { type BillPhotoApply } from "@/components/BillPhoto";
 
 const toneFor = (s: Sale["status"]): "green" | "amber" | "red" | "slate" =>
   s === "completed" ? "green" : s === "partial" ? "amber" : s === "credit" ? "red" : "slate";
@@ -14,7 +15,7 @@ const toneFor = (s: Sale["status"]): "green" | "amber" | "red" | "slate" =>
 const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export default function Sales() {
-  const { state, t, notify, recordSale, returnSale } = useStore();
+  const { state, t, notify, recordSale, recordPurchase, recordPayment, returnSale } = useStore();
   const money = (n: number) => fmtMoney(n, state.settings.currency, state.settings.lang);
   const [search, setSearch] = useState("");
   const [barcode, setBarcode] = useState("");
@@ -97,6 +98,51 @@ export default function Sales() {
     setCart([]); setDiscount(0); setReceived(0); setSearch(""); setBarcode("");
   };
 
+
+
+  // Bill photo (OCR) reviewed lines -> add/deduct bill or khata.
+  const applyBillPhoto = (a: BillPhotoApply) => {
+    const toLine = (i: BillPhotoApply["items"][number]): LineItem => {
+      const p = i.productId ? state.products.find((x) => x.id === i.productId) : undefined;
+      return { productId: p?.id ?? `custom-${i.name.toLowerCase().replace(/\s+/g, "-")}`, name: p?.name ?? i.name,
+        qty: i.qty, price: i.price || p?.retailPrice || 0, cost: p?.purchasePrice ?? 0, discount: 0, taxRate: p?.taxRate ?? 0 };
+    };
+    if (a.mode === "cartAdd") {
+      let next = [...cart];
+      for (const item of a.items) {
+        const line = toLine(item);
+        const ex = next.find((x) => x.productId === line.productId || x.name.toLowerCase() === line.name.toLowerCase());
+        const prod = state.products.find((x) => x.id === line.productId);
+        const qty = (ex?.qty ?? 0) + line.qty;
+        if (prod && qty > prod.stock) { notify(`⚠ ${prod.name}: stock ${prod.stock}`); continue; }
+        next = ex ? next.map((x) => (x === ex ? { ...x, qty, price: line.price || x.price } : x)) : [...next, line];
+      }
+      setCart(next);
+      if (a.discount) setDiscount(a.discount);
+      if (a.received) setReceived(a.received);
+      notify(`✅ ${a.items.length} · ${money(a.total)}`);
+    } else if (a.mode === "cartDeduct") {
+      let next = [...cart];
+      for (const item of a.items) {
+        const ex = next.find((x) => (item.productId && x.productId === item.productId) || x.name.toLowerCase().includes(item.name.toLowerCase()) || item.name.toLowerCase().includes(x.name.toLowerCase()));
+        if (!ex) { notify(`⚠ ${item.name}`); continue; }
+        const qty = ex.qty - item.qty;
+        next = qty <= 0 ? next.filter((x) => x !== ex) : next.map((x) => (x === ex ? { ...x, qty } : x));
+      }
+      setCart(next);
+      notify(`✅ ${money(a.total)}`);
+    } else if (a.mode === "customerKhata") {
+      const sale = recordSale({ customerId: a.partyId, items: a.items.map(toLine), discount: a.discount, received: a.received, branchId: branch });
+      setInvoice(sale);
+    } else if (a.mode === "supplierKhata") {
+      recordPurchase({ supplierId: a.partyId, items: a.items.map(toLine), extraCost: 0, discount: a.discount, paid: a.received, branchId: branch });
+    } else {
+      const party = a.partyKind === "customer" ? state.customers.find((c) => c.id === a.partyId) : state.suppliers.find((c) => c.id === a.partyId);
+      const amount = a.received || a.total;
+      recordPayment({ kind: a.partyKind === "customer" ? "customer_in" : "supplier_out", partyId: a.partyId,
+        partyName: party?.name ?? "", amount, method: "Cash", note: "Bill photo" });
+    }
+  };
 
   const speak = (text: string) => {
     try {
@@ -239,6 +285,9 @@ export default function Sales() {
           </div>
         )}
       </Card>
+
+      <BillPhoto lang={state.settings.lang} products={state.products} customers={state.customers}
+        suppliers={state.suppliers} money={money} notify={notify} onApply={applyBillPhoto} />
 
       <div className="grid gap-4 lg:grid-cols-5">
         <Card className="space-y-3 lg:col-span-3">
