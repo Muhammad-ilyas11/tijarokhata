@@ -11,7 +11,7 @@ import type { View } from "@/types";
 interface Msg { role: "user" | "bot"; text: string }
 
 const CHIPS: Record<string, string[]> = {
-  ur: ["خلاصہ بتاؤ", "کم اسٹاک بتاؤ", "آج کی فروخت", "مدد"],
+  ur: ["بل بناؤ 2 چاول اور 1 تیل", "خلاصہ بتاؤ", "کم اسٹاک بتاؤ", "مدد"],
   ps: ["لنډیز وښیه", "کم سټاک وښیه", "د نن پلور", "مرسته"],
   en: ["Summary", "Low stock", "Today sales", "Help"],
 };
@@ -45,6 +45,12 @@ export default function Assistant({ go }: { go: (v: View) => void }) {
   const apply = (a: AssistantAction) => {
     switch (a.kind) {
       case "navigate": go(a.view); break;
+      case "bill":
+        try { localStorage.setItem("tijarokhata-bill-command", a.command); } catch { /* noop */ }
+        go("sales");
+        window.dispatchEvent(new Event("tijarokhata-bill"));
+        setOpen(false);
+        break;
       case "addCustomer":
         update((s) => { s.customers.unshift({ id: uid(), name: a.name, phone: a.phone, address: "", city: "", email: "", openingBalance: 0, notes: "" }); return s; }, "assistant add customer");
         break;

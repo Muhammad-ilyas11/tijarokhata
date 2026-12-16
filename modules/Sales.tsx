@@ -1,10 +1,12 @@
 "use client";
-import { useMemo, useState } from "react";
-import { Barcode, Download, Eye, Minus, Plus, Printer, RotateCcw, Search, Share2, ShoppingCart, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Barcode, Download, Eye, Minus, Plus, Printer, RotateCcw, Search, Share2, ShoppingCart, Trash2, Mic, Square, MessageCircle } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { downloadCSV, fmtDate, fmtMoney, lineTotals } from "@/lib/calc";
 import { Badge, Btn, Card, Empty, Field, Input, Modal, Select, TableWrap } from "@/components/ui";
 import type { LineItem, Product, Sale } from "@/types";
+import { parseBillCommand, applyBillActions, type BillState } from "@/lib/bill";
+import { voiceLangFor } from "@/lib/voice";
 
 const toneFor = (s: Sale["status"]): "green" | "amber" | "red" | "slate" =>
   s === "completed" ? "green" : s === "partial" ? "amber" : s === "credit" ? "red" : "slate";
@@ -23,6 +25,10 @@ export default function Sales() {
   const [discount, setDiscount] = useState(0);
   const [received, setReceived] = useState(0);
   const [invoice, setInvoice] = useState<Sale | null>(null);
+  const [billCmd, setBillCmd] = useState("");
+  const [billLog, setBillLog] = useState<string[]>([]);
+  const [listening, setListening] = useState(false);
+  const recRef = useRef<{ stop: () => void } | null>(null);
 
   const branch = branchId || state.branches[0]?.id || "";
   const lt = useMemo(() => lineTotals(cart), [cart]);
@@ -71,20 +77,89 @@ export default function Sales() {
     setCart(cart.map((i) => (i.productId === productId ? { ...i, ...patch } : i)));
   };
 
-  const checkout = () => {
-    if (cart.length === 0) { notify("Cart is empty — add a product first"); return; }
+  const checkout = (override?: BillState) => {
+    const cCart = override?.cart ?? cart;
+    const cDiscount = override?.discount ?? discount;
+    const cReceived = override?.received ?? received;
+    const cCustomer = override?.customerId ?? customerId;
+    const cLt = lineTotals(cCart);
+    if (cCart.length === 0) { notify("Cart is empty — add a product first"); return; }
     if (!branch) { notify("Please select a branch"); return; }
-    const over = cart.find((i) => {
+    const over = cCart.find((i) => {
       const p = state.products.find((x) => x.id === i.productId);
-      return !p || i.qty <= 0 || i.qty > p.stock;
+      return i.qty <= 0 || (!!p && i.qty > p.stock);
     });
     if (over) { notify(`⚠ ${over.name}: quantity exceeds available stock`); return; }
-    if (discount < 0 || discount > lt.total) { notify("Discount cannot exceed the bill total"); return; }
-    if (received < 0) { notify("Received amount cannot be negative"); return; }
-    const sale = recordSale({ customerId: customerId || undefined, items: cart, discount, received, branchId: branch });
+    if (cDiscount < 0 || cDiscount > cLt.total) { notify("Discount cannot exceed the bill total"); return; }
+    if (cReceived < 0) { notify("Received amount cannot be negative"); return; }
+    const sale = recordSale({ customerId: cCustomer || undefined, items: cCart, discount: cDiscount, received: cReceived, branchId: branch });
     setInvoice(sale);
     setCart([]); setDiscount(0); setReceived(0); setSearch(""); setBarcode("");
   };
+
+
+  const speak = (text: string) => {
+    try {
+      const u = new SpeechSynthesisUtterance(text.replace(/[✅⚠🗑❓]/g, " "));
+      u.lang = voiceLangFor(state.settings.lang);
+      window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+    } catch { /* speech not available */ }
+  };
+
+  const applyBillText = (raw: string) => {
+    const text = raw.trim();
+    if (!text) return;
+    const actions = parseBillCommand(text, state.products, state.customers);
+    const r = applyBillActions({ cart, discount, received, customerId }, actions, state.products, money, state.settings.lang);
+    const newTotal = Math.max(0, lineTotals(r.cart).total - r.discount);
+    const msgs = [...r.messages];
+    if (r.showTotal || r.cart.length) msgs.push(`🧾 ${t("total")}: ${money(newTotal)} · ${t("remaining")}: ${money(Math.max(0, newTotal - r.received))}`);
+    setCart(r.cart); setDiscount(r.discount); setReceived(r.received); setCustomerId(r.customerId);
+    setBillLog((log) => [...msgs, ...log].slice(0, 6));
+    setBillCmd("");
+    speak(msgs.join(". "));
+    if (r.save) checkout(r);
+  };
+
+  const toggleBillMic = () => {
+    if (listening) { try { recRef.current?.stop(); } catch { /* noop */ } return; }
+    const w = window as unknown as { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any };
+    const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+    if (!Ctor) { notify("آواز اس براؤزر میں نہیں چلتی — Chrome استعمال کریں / Voice needs Chrome"); return; }
+    const rec = new Ctor();
+    rec.lang = voiceLangFor(state.settings.lang);
+    rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    rec.onresult = (e: any) => {
+      let interim = "", final = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) final += r[0].transcript; else interim += r[0].transcript;
+      }
+      if (interim) setBillCmd(interim);
+      if (final) applyBillText(final);
+    };
+    rec.onerror = (e: any) => {
+      setListening(false);
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") notify("مائیک کی اجازت نہیں ملی — Allow کریں / Microphone permission denied");
+    };
+    rec.onend = () => setListening(false);
+    recRef.current = rec;
+    try { rec.start(); setListening(true); } catch { setListening(false); }
+  };
+
+  // Bill command handed over from the AI assistant.
+  useEffect(() => {
+    const take = () => {
+      try {
+        const pending = localStorage.getItem("tijarokhata-bill-command");
+        if (pending) { localStorage.removeItem("tijarokhata-bill-command"); applyBillText(pending); }
+      } catch { /* storage unavailable */ }
+    };
+    take();
+    window.addEventListener("tijarokhata-bill", take);
+    return () => window.removeEventListener("tijarokhata-bill", take);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const invoiceText = (s: Sale) => [
     state.business.name, state.business.address, state.business.phone, "",
@@ -132,6 +207,38 @@ export default function Sales() {
         <h2 className="flex items-center gap-2 text-lg font-bold sm:text-xl"><ShoppingCart size={22} />{t("sales")}</h2>
         <Btn variant="ghost" onClick={exportCSV}><Download size={16} />{t("exportCSV")}</Btn>
       </div>
+
+
+      <Card className="space-y-2 border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/40">
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={toggleBillMic} aria-label="Voice bill / آواز سے بل"
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white shadow transition active:scale-95 ${listening ? "animate-pulse bg-red-500" : "bg-emerald-600 hover:bg-emerald-700"}`}>
+            {listening ? <Square size={20} /> : <Mic size={22} />}
+          </button>
+          <div className="min-w-0 flex-1">
+            <div className="font-bold">{state.settings.lang === "en" ? "Bill by voice / AI" : state.settings.lang === "ps" ? "په غږ بل جوړ کړئ" : "آواز سے بل بنائیں"}</div>
+            <div className="truncate text-xs text-slate-500 dark:text-slate-400">
+              {listening ? "سن رہا ہے… بولیں" : "مثال: «2 چاول اور 1 تیل قیمت 2700» · «تیل نکال دو» · «رعایت 200» · «کل کتنا ہوا» · «بل محفوظ کرو»"}
+            </div>
+          </div>
+          <div className="shrink-0 text-end">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">{t("total")}</div>
+            <div className="text-lg font-bold text-emerald-700 dark:text-emerald-300">{money(total)}</div>
+          </div>
+        </div>
+        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); applyBillText(billCmd); }}>
+          <div className="min-w-0 flex-1">
+            <Input voice={false} value={billCmd} onChange={(e) => setBillCmd(e.target.value)}
+              placeholder={state.settings.lang === "en" ? "Type a bill command…" : "بل کا حکم لکھیں یا مائیک دبا کر بولیں…"} />
+          </div>
+          <Btn type="submit"><Plus size={16} />{t("add")}</Btn>
+        </form>
+        {billLog.length > 0 && (
+          <div className="space-y-0.5 text-[13px]">
+            {billLog.map((m, i) => <div key={i} className={i === 0 ? "font-semibold" : "text-slate-500 dark:text-slate-400"}>{m}</div>)}
+          </div>
+        )}
+      </Card>
 
       <div className="grid gap-4 lg:grid-cols-5">
         <Card className="space-y-3 lg:col-span-3">
@@ -214,7 +321,7 @@ export default function Sales() {
                         <Input voice={false} type="number" min={0} value={i.discount} className="px-1.5"
                           onChange={(e) => patchLine(i.productId, { discount: Math.max(0, num(e.target.value)) })} />
                       </Field>
-                      <div className="pb-1 text-xs text-slate-400">{t("stock")}: {p?.stock ?? 0}{p && i.qty > p.stock ? " ⚠" : ""}</div>
+                      <div className="pb-1 text-xs text-slate-400">{p ? `${t("stock")}: ${p.stock}` : "—"}{p && i.qty > p.stock ? " ⚠" : ""}</div>
                     </div>
                   </div>
                 );
@@ -235,7 +342,7 @@ export default function Sales() {
             {change > 0 && <div className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">Change to return</span><span className="font-semibold text-emerald-600">{money(change)}</span></div>}
             <div className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">{t("grossProfit")}</span><span className={profit < 0 ? "font-semibold text-red-500" : "font-semibold text-emerald-600"}>{money(profit)}</span></div>
           </div>
-          <Btn onClick={checkout} className="w-full justify-center py-3 text-base"><ShoppingCart size={18} />{t("checkout")}</Btn>
+          <Btn onClick={() => checkout()} className="w-full justify-center py-3 text-base"><ShoppingCart size={18} />{t("checkout")}</Btn>
         </Card>
       </div>
 
@@ -302,6 +409,7 @@ export default function Sales() {
             <div className="flex flex-wrap gap-2 print:hidden">
               <Btn onClick={() => window.print()}><Printer size={16} />{t("print")}</Btn>
               <Btn variant="soft" onClick={() => void shareInvoice(invoice)}><Share2 size={16} />{t("share")}</Btn>
+              <Btn variant="soft" onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(invoiceText(invoice))}`, "_blank")}><MessageCircle size={16} />WhatsApp</Btn>
               <Btn variant="ghost" onClick={() => downloadInvoice(invoice, "txt")}><Download size={16} />.txt</Btn>
               <Btn variant="ghost" onClick={() => downloadInvoice(invoice, "html")}><Download size={16} />.html</Btn>
             </div>

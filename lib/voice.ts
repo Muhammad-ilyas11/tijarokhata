@@ -26,6 +26,7 @@ const WORDS: Record<string, number> = {
   twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
   hundred: 100, thousand: 1000, lakh: 100000, million: 1000000,
 };
+export const NUMBER_WORDS = WORDS;
 const MULTIPLIERS = new Set([100, 1000, 100000, 1000000, 10000000]);
 
 /** Parse a dictated amount like "پانچ ہزار", "5,000", "۵۰۰" or "two hundred fifty". */

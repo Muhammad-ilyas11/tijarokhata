@@ -13,13 +13,14 @@ export type AssistantAction =
   | { kind: "customerPayment"; customerId: string; partyName: string; amount: number }
   | { kind: "supplierPayment"; supplierId: string; partyName: string; amount: number }
   | { kind: "sale"; customerId?: string; productId: string; qty: number; received: number }
-  | { kind: "navigate"; view: View };
+  | { kind: "navigate"; view: View }
+  | { kind: "bill"; command: string };
 
 export interface AssistantResult { text: string; action?: AssistantAction }
 
 const L = {
   ur: {
-    help: "میں یہ کر سکتا ہوں:\n• تلاش: «چاول تلاش کرو» یا «احمد کا بقایا»\n• خلاصہ: «آج کی فروخت» / «خلاصہ بتاؤ»\n• کم اسٹاک: «کم اسٹاک بتاؤ»\n• نیا گاہک: «نیا گاہک شامل کرو احمد خان 03001234567»\n• نیا سامان: «نیا سامان شامل کرو چینی قیمت 180 اسٹاک 50»\n• خرچ: «خرچ 500 چائے»\n• وصولی: «احمد سے 5000 ملے»\n• فروخت: «2 چاول احمد کو فروخت کرو»",
+    help: "میں یہ کر سکتا ہوں:\n• تلاش: «چاول تلاش کرو» یا «احمد کا بقایا»\n• خلاصہ: «آج کی فروخت» / «خلاصہ بتاؤ»\n• کم اسٹاک: «کم اسٹاک بتاؤ»\n• نیا گاہک: «نیا گاہک شامل کرو احمد خان 03001234567»\n• نیا سامان: «نیا سامان شامل کرو چینی قیمت 180 اسٹاک 50»\n• خرچ: «خرچ 500 چائے»\n• وصولی: «احمد سے 5000 ملے»\n• فروخت: «2 چاول احمد کو فروخت کرو»\n• بل: «بل بناؤ 2 چاول اور 1 تیل» / «بل میں چینی شامل کرو»",
     notFound: (q: string) => `«${q}» نہیں ملا۔ نام دوبارہ واضح بولیں یا «مدد» لکھیں۔`,
     summary: (s: string) => `خلاصہ:\n${s}`,
     added: (what: string) => `✅ ${what} شامل ہو گیا۔`,
@@ -39,7 +40,7 @@ const L = {
     askName: "نوم روښانه نه شو۔",
   },
   en: {
-    help: "I can:\n• Search: \"find rice\" or \"balance of Ahmed\"\n• Summary: \"today sales\" / \"summary\"\n• Low stock: \"low stock\"\n• Add customer: \"add customer Ahmed Khan 03001234567\"\n• Add product: \"add product Sugar price 180 stock 50\"\n• Expense: \"expense 500 tea\"\n• Received: \"received 5000 from Ahmed\"\n• Sale: \"sell 2 rice to Ahmed\"",
+    help: "I can:\n• Search: \"find rice\" or \"balance of Ahmed\"\n• Summary: \"today sales\" / \"summary\"\n• Low stock: \"low stock\"\n• Add customer: \"add customer Ahmed Khan 03001234567\"\n• Add product: \"add product Sugar price 180 stock 50\"\n• Expense: \"expense 500 tea\"\n• Received: \"received 5000 from Ahmed\"\n• Sale: \"sell 2 rice to Ahmed\"\n• Bill: \"make bill 2 rice and 1 oil\"",
     notFound: (q: string) => `\"${q}\" not found. Say the name clearly or type \"help\".`,
     summary: (s: string) => `Summary:\n${s}`,
     added: (what: string) => `✅ ${what} added.`,
@@ -135,6 +136,12 @@ export function assistantReply(state: AppState, raw: string, lang: "ur" | "ps" |
     if (!amount) return { text: t.askAmount };
     const note = stripWords(input, ["خرچ", "لګښت", "expense", String(amount)]).replace(/[\d,]+/g, "").trim() || "Expense";
     return { text: t.done(`${note}: ${money(amount)}`), action: { kind: "expense", amount, note } };
+  }
+
+  // Voice bill: hand the command to the Sales bill builder.
+  if (has(low, ["بل بناؤ", "بل بنائیں", "بل میں", "بل شامل", "make bill", "bill add", "add to bill", "بل جوړ", "په بل کې"])) {
+    const command = input.replace(/بل بناؤ|بل بنائیں|make bill|بل جوړ کړه/gi, "").trim() || input;
+    return { text: t.done(lang === "en" ? "Opening bill builder…" : "بل بنانے والا صفحہ کھول رہا ہوں…"), action: { kind: "bill", command } };
   }
 
   // Sale: sell qty product to customer
