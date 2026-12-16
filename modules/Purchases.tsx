@@ -130,18 +130,18 @@ export default function Purchases() {
                       <div className="flex items-center gap-1">
                         <button type="button" aria-label="-" className="rounded-lg border border-slate-200 p-1.5 dark:border-slate-700"
                           onClick={() => patchLine(i.productId, { qty: Math.max(1, i.qty - 1) })}><Minus size={13} /></button>
-                        <Input type="number" min={1} value={i.qty} className="px-1.5 text-center"
+                        <Input voice={false} type="number" min={1} value={i.qty} className="px-1.5 text-center"
                           onChange={(e) => patchLine(i.productId, { qty: Math.max(0, num(e.target.value)) })} />
                         <button type="button" aria-label="+" className="rounded-lg border border-slate-200 p-1.5 dark:border-slate-700"
                           onClick={() => patchLine(i.productId, { qty: i.qty + 1 })}><Plus size={13} /></button>
                       </div>
                     </Field>
                     <Field label={t("purchasePrice")}>
-                      <Input type="number" min={0} value={i.price} className="px-1.5"
+                      <Input voice={false} type="number" min={0} value={i.price} className="px-1.5"
                         onChange={(e) => patchLine(i.productId, { price: Math.max(0, num(e.target.value)) })} />
                     </Field>
                     <Field label={t("discount")}>
-                      <Input type="number" min={0} value={i.discount} className="px-1.5"
+                      <Input voice={false} type="number" min={0} value={i.discount} className="px-1.5"
                         onChange={(e) => patchLine(i.productId, { discount: Math.max(0, num(e.target.value)) })} />
                     </Field>
                   </div>

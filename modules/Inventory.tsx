@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Plus, Pencil, Trash2, ArrowLeftRight, SlidersHorizontal, Download, Search, ListOrdered, Boxes } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { fmtMoney, fmtDate, downloadCSV, uid } from "@/lib/calc";
-import { Card, Btn, Input, Select, Field, Modal, Badge, Empty, TableWrap, Stat } from "@/components/ui";
+import { Card, Btn, Input, Select, Field, Modal, Badge, Empty, TableWrap, Stat, Textarea } from "@/components/ui";
 import type { Product } from "@/types";
 
 const L: Record<string, Record<string, string>> = {
@@ -329,10 +329,10 @@ export default function Inventory() {
               {textField(l("variants"), "variants")}
             </div>
             <Field label={l("description")}>
-              <textarea className={textareaCls} rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+              <Textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
             </Field>
             <Field label={l("customFields")}>
-              <textarea className={textareaCls} rows={2} value={form.customFields} onChange={(e) => setForm({ ...form, customFields: e.target.value })} />
+              <Textarea rows={2} value={form.customFields} onChange={(e) => setForm({ ...form, customFields: e.target.value })} />
             </Field>
             {formError && <p className="text-sm text-red-600">{formError}</p>}
             <div className="flex justify-end gap-2 pt-1">

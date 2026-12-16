@@ -15,6 +15,8 @@ import Employees from "@/modules/Employees";
 import Reports from "@/modules/Reports";
 import Settings from "@/modules/Settings";
 import Onboarding from "@/modules/Onboarding";
+import { Input } from "@/components/ui";
+import Assistant from "@/components/Assistant";
 
 const NAV: { view: View; icon: React.ReactNode; key: string }[] = [
   { view: "dashboard", icon: <LayoutDashboard size={19} />, key: "dashboard" },
@@ -95,7 +97,7 @@ export default function Home() {
           <h1 className="min-w-0 flex-1 truncate text-[15px] font-bold sm:flex-none sm:text-base">{t(NAV.find((n) => n.view === view)?.key ?? "dashboard")}</h1>
           <div className="relative order-last mx-auto w-full max-w-md basis-full sm:order-none sm:basis-auto sm:flex-1">
             <Search size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pe-3 ps-9 text-sm outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} className="bg-slate-50 ps-9 dark:bg-slate-800" />
             {searchResults.length > 0 && (
               <div className="absolute inset-x-0 top-full z-40 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900">
                 {searchResults.map((r, i) => <button key={i} onClick={() => go(r.view)} className="block w-full px-3 py-2 text-start text-sm hover:bg-slate-50 dark:hover:bg-slate-800">{r.label}</button>)}
@@ -161,6 +163,7 @@ export default function Home() {
         </nav>
       </div>
       {toast && <Toast msg={toast} />}
+      <Assistant go={go} />
     </div>
   );
 }
