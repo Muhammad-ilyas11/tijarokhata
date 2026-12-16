@@ -313,7 +313,7 @@ export default function Inventory() {
               <Field label={t("supplier")}>
                 <Select value={form.supplierId ?? ""} onChange={(e) => setForm({ ...form, supplierId: e.target.value || undefined })}>
                   <option value="">{l("noSupplier")}</option>
-                  {state.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  {state.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}{s.phone ? ` — ${s.phone}` : ""}{s.city ? ` — ${s.city}` : ""}</option>)}
                 </Select>
               </Field>
               {numField(l("taxRate"), "taxRate")}

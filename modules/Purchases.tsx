@@ -82,7 +82,7 @@ export default function Purchases() {
             <Field label={t("supplier")}>
               <Select value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
                 <option value="">— {t("supplier")} —</option>
-                {state.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                {state.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}{s.phone ? ` — ${s.phone}` : ""}{s.city ? ` — ${s.city}` : ""}</option>)}
               </Select>
             </Field>
             <Field label={t("branch")}>

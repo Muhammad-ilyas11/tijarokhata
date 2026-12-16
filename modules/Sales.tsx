@@ -338,7 +338,7 @@ export default function Sales() {
             <Field label={t("customer")}>
               <Select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
                 <option value="">{t("walkIn")}</option>
-                {state.customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {state.customers.map((c) => <option key={c.id} value={c.id}>{c.name}{c.phone ? ` — ${c.phone}` : ""}{c.city ? ` — ${c.city}` : ""}</option>)}
               </Select>
             </Field>
             <Field label={t("branch")}>
