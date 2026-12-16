@@ -1,1 +1,29 @@
-{"background_color":"#ffffff","description":"One Platform. Every Business. Worldwide.","display":"standalone","icons":[{"sizes":"any","src":"/icon.svg","type":"image/svg+xml"}],"name":"TIJAROKHATA — تجار و کھاتہ","short_name":"TijaroKhata","start_url":"/","theme_color":"#059669"}
+{
+  "name": "TIJAROKHATA — تجار و کھاتہ",
+  "short_name": "TijaroKhata",
+  "description": "One Platform. Every Business. Worldwide. Inventory, accounting and khata.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
