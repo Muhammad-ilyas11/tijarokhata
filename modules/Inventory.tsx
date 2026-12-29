@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { Plus, Pencil, Trash2, ArrowLeftRight, SlidersHorizontal, Download, Search, ListOrdered, Boxes } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { fmtMoney, fmtDate, downloadCSV, uid } from "@/lib/calc";
+import { fmtMoney, fmtDate, downloadCSV, downloadExcel, stockMap, today, uid } from "@/lib/calc";
 import { Card, Btn, Input, Select, Field, Modal, Badge, Empty, TableWrap, Stat, Textarea } from "@/components/ui";
 import type { Product } from "@/types";
 
@@ -90,7 +90,14 @@ export default function Inventory() {
       const { id, ...rest } = clean;
       update((s) => {
         const idx = s.products.findIndex((p) => p.id === id);
-        if (idx >= 0) s.products[idx] = { ...rest, id };
+        if (idx >= 0) {
+          const old = s.products[idx];
+          const delta = rest.stock - old.stock;
+          const map = stockMap(old);
+          map[rest.warehouseId] = Math.max(0, (map[rest.warehouseId] ?? 0) + delta);
+          s.products[idx] = { ...rest, id, stockByWarehouse: map, stock: Object.values(map).reduce((a, v) => a + v, 0) };
+          if (delta !== 0) s.stockMovements.unshift({ id: uid(), date: today(), productId: id, productName: rest.name, type: "adjustment", qty: delta, balanceAfter: s.products[idx].stock, note: "Edit product stock", warehouseId: rest.warehouseId });
+        }
         if (rest.category && !s.categories.some((c) => c.name === rest.category)) s.categories.push({ id: uid(), name: rest.category });
         return s;
       }, "edit product " + clean.name);
@@ -128,7 +135,8 @@ export default function Inventory() {
     if (!transferring) return;
     const qty = Number(transferQty);
     if (Number.isNaN(qty) || qty <= 0) { setTransferError(l("qtyPositive")); return; }
-    if (!transferTo || transferTo === transferring.warehouseId) { setTransferError(l("sameWarehouse")); return; }
+    if (qty > transferring.stock) { setTransferError(l("wouldNegative")); return; }
+    if (!transferTo) { setTransferError(l("sameWarehouse")); return; }
     transferStock(transferring.id, qty, transferTo);
     setTransferring(null); setTransferQty(""); setTransferTo(""); setTransferError("");
   };
@@ -178,6 +186,7 @@ export default function Inventory() {
         <div className="flex flex-wrap gap-2">
           <Btn variant="ghost" onClick={() => setShowLedger((v) => !v)}><ListOrdered size={16} />{showLedger ? l("hideLedger") : l("showLedger")}</Btn>
           <Btn variant="soft" onClick={exportProducts}><Download size={16} />{t("exportCSV")}</Btn>
+          <Btn variant="soft" onClick={() => downloadExcel("inventory", [["Name","SKU","Category","Stock","Purchase Price","Retail Price","Stock Value"], ...filtered.map((p) => [p.name, p.sku, p.category, p.stock, p.purchasePrice, p.retailPrice, p.stock * p.purchasePrice])])}><Download size={16} />Excel</Btn>
           <Btn onClick={() => { setForm(blank()); setFormError(""); }}><Plus size={16} />{t("addProduct")}</Btn>
         </div>
       </div>
@@ -237,7 +246,9 @@ export default function Inventory() {
                 <td className="whitespace-nowrap">{money(p.purchasePrice)}</td>
                 <td className="whitespace-nowrap">{money(p.retailPrice)}</td>
                 <td className="whitespace-nowrap font-medium">{money(p.stock * p.purchasePrice)}</td>
-                <td>{warehouseName(p.warehouseId)}</td>
+<td>{warehouseName(p.warehouseId)}{Object.entries(stockMap(p)).filter(([, v]) => v !== 0).length > 1 && (
+                  <span className="block text-xs text-slate-400">{Object.entries(stockMap(p)).filter(([, v]) => v !== 0).map(([w, v]) => `${warehouseName(w)}: ${v}`).join(" · ")}</span>
+                )}</td>
                 <td>{expiryBadge(p)}</td>
                 <td><Badge tone={p.status === "active" ? "green" : "slate"}>{t(p.status)}</Badge></td>
                 <td>
@@ -394,7 +405,7 @@ export default function Inventory() {
             <Field label={l("toWarehouse")}>
               <Select value={transferTo} onChange={(e) => setTransferTo(e.target.value)}>
                 <option value="">—</option>
-                {state.warehouses.filter((w) => w.id !== transferring.warehouseId).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+                {state.warehouses.map((w) => <option key={w.id} value={w.id}>{w.name} ({stockMap(transferring)[w.id] ?? 0})</option>)}
               </Select>
             </Field>
             <Field label={t("qty")}>

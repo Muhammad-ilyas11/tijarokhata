@@ -4,6 +4,7 @@ const d = (offset: number) => { const x = new Date(); x.setDate(x.getDate() - of
 
 export const seedState = (): AppState => ({
   onboarded: false,
+  counters: { sale: 1004, purchase: 502 },
   business: { name: "Ahmad Traders", owner: "Sadbar Ali", country: "Pakistan", province: "Khyber Pakhtunkhwa", city: "Peshawar", address: "Main Bazaar Road", phone: "0300-0000000", email: "info@example.com", industry: "Wholesale / General Trading", businessType: "Wholesale", currency: "PKR", language: "ur", financialYear: "Jul–Jun", timezone: "Asia/Karachi" },
   settings: { lang: "ur", theme: "light", currency: "PKR", timezone: "Asia/Karachi" },
   branches: [

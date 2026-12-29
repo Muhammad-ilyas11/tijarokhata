@@ -40,10 +40,11 @@ export default function Dashboard({ go }: { go: (v: View) => void }) {
     const purchases = state.purchases.filter((p) => p.status !== "returned" && inRange(p.date));
     const expenses = state.expenses.filter((e) => inRange(e.date)).reduce((a, e) => a + e.amount, 0);
     const gross = sales.reduce((a, s) => a + s.profit, 0);
+    const otherIncome = state.payments.filter((p) => p.kind === "income" && inRange(p.date)).reduce((a, p) => a + p.amount, 0);
     return {
       sales: sales.reduce((a, s) => a + s.total, 0),
       purchases: purchases.reduce((a, p) => a + p.total, 0),
-      gross, expenses, net: gross - expenses,
+      gross, expenses, net: gross + otherIncome - expenses,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, range]);

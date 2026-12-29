@@ -64,6 +64,7 @@ const STEP_FIELDS: (keyof FormValues)[][] = [
 export default function Onboarding() {
   const { state, t, update, notify } = useStore();
   const [step, setStep] = useState(0);
+  const [startMode, setStartMode] = useState<"empty" | "sample" | "keep">(state.onboarded ? "keep" : "empty");
   const [errors, setErrors] = useState<Partial<Record<keyof FormValues, string>>>({});
   const lang = state.settings.lang;
   const l = (k: string) => L[lang]?.[k] ?? L.en[k] ?? k;
@@ -125,6 +126,14 @@ export default function Onboarding() {
         currency: v.currency, language: v.language, financialYear: v.financialYear, timezone: v.timezone,
       };
       s.settings = { ...s.settings, lang: v.language, currency: v.currency, timezone: v.timezone };
+      if (startMode === "empty") {
+        // fresh business: remove all sample trading data, keep structure
+        s.products = []; s.customers = []; s.suppliers = []; s.sales = []; s.purchases = [];
+        s.payments = []; s.expenses = []; s.stockMovements = []; s.journal = [];
+        s.employees = s.employees.filter((e) => e.role === "Owner");
+        s.notifications = []; s.counters = { sale: 1000, purchase: 500 };
+        s.categories = [];
+      }
       for (const name of template?.categories ?? []) {
         if (!s.categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
           s.categories.push({ id: uid(), name });
@@ -273,6 +282,16 @@ export default function Onboarding() {
                 </div>
               ))}
             </dl>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <button type="button" onClick={() => setStartMode("empty")} className={`rounded-2xl border px-3 py-3 text-start text-sm ${startMode === "empty" ? "border-emerald-600 bg-emerald-50 ring-2 ring-emerald-200 dark:bg-emerald-950" : "border-slate-200 dark:border-slate-700"}`}>
+                <b>{lang === "ur" ? "خالی کاروبار سے شروع" : lang === "ps" ? "له تش کاروبار پیل" : "Start with empty business"}</b>
+                <span className="block text-xs text-slate-500">{lang === "ur" ? "نمونہ ڈیٹا ختم ہو جائے گا، اپنا اصل ڈیٹا ڈالیں" : lang === "ps" ? "نمونه معلومات به ړنګ شي" : "Sample data is removed; enter your real data"}</span>
+              </button>
+              <button type="button" onClick={() => setStartMode(state.onboarded ? "keep" : "sample")} className={`rounded-2xl border px-3 py-3 text-start text-sm ${startMode !== "empty" ? "border-emerald-600 bg-emerald-50 ring-2 ring-emerald-200 dark:bg-emerald-950" : "border-slate-200 dark:border-slate-700"}`}>
+                <b>{state.onboarded ? (lang === "ur" ? "موجودہ ڈیٹا رکھیں" : "Keep current data") : (lang === "ur" ? "نمونہ ڈیٹا رکھیں" : lang === "ps" ? "نمونه وساتئ" : "Keep sample data")}</b>
+                <span className="block text-xs text-slate-500">{lang === "ur" ? "سیکھنے کے لیے نمونہ ریکارڈ رہیں گے" : "Example records stay for learning"}</span>
+              </button>
+            </div>
             {selectedTemplate && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="me-1 text-xs font-medium uppercase tracking-wide text-slate-400">{l("starterCats")}:</span>

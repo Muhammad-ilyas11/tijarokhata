@@ -1,7 +1,7 @@
 "use client";
 import React, { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
-import { fmtMoney, fmtDate, customerBalance, supplierBalance, dashboardStats, downloadCSV } from "@/lib/calc";
+import { fmtMoney, fmtDate, customerBalance, supplierBalance, dashboardStats, downloadCSV, downloadExcel } from "@/lib/calc";
 import { Card, Btn, Select, Field, Badge, Empty, TableWrap } from "@/components/ui";
 import { Printer, Download } from "lucide-react";
 
@@ -68,7 +68,7 @@ export default function Reports() {
         };
       }
       case "pl": {
-        const revenue = s.sales.filter((x) => x.status !== "returned").reduce((a, x) => a + x.total, 0);
+        const revenue = s.sales.filter((x) => x.status !== "returned").reduce((a, x) => a + (x.total - x.tax), 0);
         const cogs = s.sales.filter((x) => x.status !== "returned").reduce((a, x) => a + x.cogs, 0);
         const other = s.payments.filter((p) => p.kind === "income").reduce((a, p) => a + p.amount, 0);
         const byCat = new Map<string, number>();
@@ -143,6 +143,7 @@ export default function Reports() {
         <h2 className="text-lg font-bold sm:text-xl">{t("reports")}</h2>
         <div className="flex gap-2">
           <Btn variant="ghost" onClick={() => downloadCSV(`report-${report}${meta.period ? "-" + period : ""}.csv`, [built.headers, ...built.rows, ...(built.totals ? [built.totals] : [])])}><Download size={16} />{t("exportCSV")}</Btn>
+          <Btn variant="ghost" onClick={() => downloadExcel(`report-${report}${meta.period ? "-" + period : ""}`, [built.headers, ...built.rows, ...(built.totals ? [built.totals] : [])])}><Download size={16} />Excel</Btn>
           <Btn variant="ghost" onClick={() => window.print()}><Printer size={16} />{t("print")}</Btn>
         </div>
       </div>

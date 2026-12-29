@@ -3,6 +3,7 @@ import React, { useRef, useState } from "react";
 import { useStore } from "@/lib/store";
 import { Card, Btn, Input, Select, Field, Modal, Badge } from "@/components/ui";
 import type { AppState, Business, Lang } from "@/types";
+import { hashPin } from "@/lib/calc";
 import { Download, Upload, RotateCcw, Save, Info, RefreshCw } from "lucide-react";
 
 const CURRENCIES = ["PKR", "USD", "EUR", "GBP", "AED", "SAR", "AFN", "INR", "BDT"];
@@ -15,13 +16,25 @@ function isValidState(v: unknown): v is AppState {
   if (!o.business || typeof o.business !== "object") return false;
   if (!o.settings || typeof o.settings !== "object") return false;
   if (typeof (o.business as Record<string, unknown>).name !== "string") return false;
-  return ARRAY_KEYS.every((k) => Array.isArray(o[k]));
+  if (!ARRAY_KEYS.every((k) => Array.isArray(o[k]))) return false;
+  // deep check: every record is an object; products/sales carry numeric amounts
+  for (const k of ARRAY_KEYS) {
+    if (!(o[k] as unknown[]).every((r) => r && typeof r === "object")) return false;
+  }
+  const numsOk = (rows: unknown[], fields: string[]) => rows.every((r) =>
+    fields.every((fld) => { const val = (r as Record<string, unknown>)[fld]; return val === undefined || (typeof val === "number" && Number.isFinite(val)); }));
+  return numsOk(o.products as unknown[], ["stock", "purchasePrice", "retailPrice"])
+    && numsOk(o.sales as unknown[], ["total", "received", "balance"])
+    && numsOk(o.purchases as unknown[], ["total", "paid", "balance"])
+    && numsOk(o.payments as unknown[], ["amount"])
+    && numsOk(o.expenses as unknown[], ["amount"]);
 }
 
 export default function Settings() {
   const { state, t, update, notify, resetDemo, importState } = useStore();
   const [form, setForm] = useState<Business>({ ...state.business });
   const [confirmReset, setConfirmReset] = useState(false);
+  const [pin, setPin] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const pending = state.syncQueue.filter((x) => x.status === "pending").length;
   const synced = state.syncQueue.filter((x) => x.status === "synced").length;
@@ -58,6 +71,8 @@ export default function Settings() {
     try {
       const parsed: unknown = JSON.parse(await file.text());
       if (!isValidState(parsed)) { notify("Invalid backup file: shape does not match TIJAROKHATA data"); return; }
+      if (!window.confirm("Restore replaces ALL current data. A safety backup of current data will download first. Continue?")) return;
+      exportBackup(); // safety copy before replace
       importState({ ...parsed, onboarded: true });
       setForm({ ...parsed.business });
     } catch { notify("Could not read that file — expected a JSON backup"); }
@@ -138,6 +153,26 @@ export default function Settings() {
           </p>
         </Card>
       </div>
+
+      <Card>
+        <h3 className="mb-2 font-bold">PIN Lock / پن لاک</h3>
+        <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">
+          {state.settings.pinHash
+            ? "PIN lock is ON — the app asks for the PIN when opened. Enter a new PIN to change it, or remove it below."
+            : "Set a 4–8 digit PIN so anyone holding this phone cannot open your khata. Remember it — there is no cloud recovery yet."}
+        </p>
+        <div className="flex flex-wrap items-end gap-2">
+          <Field label="PIN (4–8 digits)"><Input dir="ltr" type="password" inputMode="numeric" maxLength={8} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} /></Field>
+          <Btn onClick={() => {
+            if (pin.length < 4) { notify("PIN must be at least 4 digits"); return; }
+            update((s) => { s.settings.pinHash = hashPin(pin); return s; }, "set PIN lock");
+            setPin(""); notify("PIN lock saved");
+          }}><Save size={16} />{t("save")} PIN</Btn>
+          {state.settings.pinHash && (
+            <Btn variant="danger" onClick={() => { update((s) => { delete s.settings.pinHash; return s; }, "remove PIN lock"); notify("PIN lock removed"); }}>Remove PIN</Btn>
+          )}
+        </div>
+      </Card>
 
       <Card>
         <h3 className="mb-2 flex items-center gap-2 font-bold"><Info size={17} />About TIJAROKHATA</h3>

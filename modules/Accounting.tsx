@@ -54,7 +54,14 @@ export default function Accounting() {
     if (!amount || amount <= 0) { notify("Enter a valid amount"); return; }
     update((s) => {
       if (expEdit) { const x = s.expenses.find((e) => e.id === expEdit.id); if (x) Object.assign(x, { ...expForm, amount }); }
-      else s.expenses.unshift({ id: uid(), ...expForm, amount });
+      else {
+        const exp = { id: uid(), ...expForm, amount };
+        s.expenses.unshift(exp);
+        s.journal.unshift({ id: uid(), date: exp.date, memo: "Expense " + exp.category, refId: exp.id, lines: [
+          { account: "Expense: " + exp.category, debit: amount, credit: 0 },
+          { account: "Cash in Hand", debit: 0, credit: amount },
+        ] });
+      }
       return s;
     }, expEdit ? "edit expense" : "add expense " + expForm.category);
     setExpOpen(false); notify("Expense saved");
@@ -118,7 +125,7 @@ export default function Accounting() {
     return [...map.entries()].map(([account, v]) => ({ account, ...v, balance: v.debit - v.credit })).sort((a, b) => a.account.localeCompare(b.account));
   }, [state.journal]);
 
-  const salesTotal = state.sales.filter((s) => s.status !== "returned").reduce((a, s) => a + s.total, 0);
+  const salesTotal = state.sales.filter((s) => s.status !== "returned").reduce((a, s) => a + (s.total - s.tax), 0); // revenue ex-tax, matches sale profit
   const cogs = state.sales.filter((s) => s.status !== "returned").reduce((a, s) => a + s.cogs, 0);
   const otherIncome = incomes.reduce((a, p) => a + p.amount, 0);
   const expByCat = useMemo(() => {

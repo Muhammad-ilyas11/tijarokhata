@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { lineTotals, customerBalance, supplierBalance, dashboardStats, toCSV } from "@/lib/calc";
+import { lineTotals, customerBalance, supplierBalance, dashboardStats, toCSV, applyStock, warehouseStock, weightedAvgCost, nextInvoiceNo, hashPin } from "@/lib/calc";
 import { seedState } from "@/lib/seed";
 import type { LineItem } from "@/types";
 
@@ -63,9 +63,9 @@ describe("dashboardStats (seed data)", () => {
   it("computes receivables, payables, cash and bank", () => {
     expect(stats.receivables).toBe(30000 + 16000 + 8000);
     expect(stats.payables).toBe(118000 + 120000);
-    // cash in: received 249500 + customer payment 25000; out: paid 860000 + supplier payment 50000 + expenses 65500
-    expect(stats.cash).toBe(249500 + 25000 - 860000 - 50000 - 65500);
-    expect(stats.bank).toBe(350000);
+    // supplier payment 50000 was by Bank, so it hits bank, not cash (audit fix)
+    expect(stats.cash).toBe(249500 + 25000 - 860000 - 65500);
+    expect(stats.bank).toBe(350000 - 50000);
   });
   it("reports inventory value, counts and low stock", () => {
     expect(stats.products).toBe(6);
@@ -89,5 +89,38 @@ describe("toCSV", () => {
   });
   it("handles empty input", () => {
     expect(toCSV([])).toBe("");
+  });
+});
+
+describe("audit fixes: warehouse stock, weighted cost, invoice numbers, PIN", () => {
+  it("transfers stock between warehouses keeping total", () => {
+    const p = { ...seedState().products[0] }; // stock 120 @ w1
+    applyStock(p, -30, "w1", true); applyStock(p, 30, "w2");
+    expect(p.stock).toBe(120);
+    expect(warehouseStock(p, "w1")).toBe(90);
+    expect(warehouseStock(p, "w2")).toBe(30);
+  });
+  it("clamps negative stock per warehouse", () => {
+    const p = { ...seedState().products[0] };
+    const applied = applyStock(p, -999, "w1", true);
+    expect(applied).toBe(-120); expect(p.stock).toBe(0);
+  });
+  it("weighted average cost blends old and new", () => {
+    expect(weightedAvgCost(100, 10, 100, 20)).toBe(15);
+    expect(weightedAvgCost(0, 10, 50, 20)).toBe(20);
+  });
+  it("invoice numbers never reuse after deletions", () => {
+    expect(nextInvoiceNo("INV-", 1000, ["INV-1001", "INV-1003"], 1003).invoiceNo).toBe("INV-1004");
+    expect(nextInvoiceNo("INV-", 1000, [], 1010).invoiceNo).toBe("INV-1011");
+  });
+  it("hashPin is stable and PIN-sensitive", () => {
+    expect(hashPin("1234")).toBe(hashPin("1234"));
+    expect(hashPin("1234")).not.toBe(hashPin("1235"));
+  });
+  it("dashboard net profit includes other income", () => {
+    const s = seedState();
+    const before = dashboardStats(s).netProfit;
+    s.payments.unshift({ id: "x", date: "2026-01-01", kind: "income", partyName: "Rent", amount: 5000, method: "Cash", note: "" });
+    expect(dashboardStats(s).netProfit).toBe(before + 5000);
   });
 });

@@ -6,7 +6,7 @@ export interface Business {
   city: string; address: string; phone: string; email: string; industry: string;
   businessType: string; currency: string; language: Lang; financialYear: string; timezone: string;
 }
-export interface Settings { lang: Lang; theme: "light" | "dark"; currency: string; timezone: string; }
+export interface Settings { lang: Lang; theme: "light" | "dark"; currency: string; timezone: string; pinHash?: string; }
 export interface Branch { id: ID; name: string; city: string; address: string; phone: string; }
 export interface Warehouse { id: ID; name: string; branchId: ID; address: string; }
 export interface Category { id: ID; name: string; }
@@ -14,7 +14,7 @@ export interface Product {
   id: ID; name: string; image?: string; sku: string; barcode: string; category: string;
   brand: string; description: string; purchasePrice: number; wholesalePrice: number;
   retailPrice: number; minPrice: number; stock: number; minStock: number; maxStock: number;
-  unit: string; warehouseId: ID; supplierId?: ID; taxRate: number; expiry?: string;
+  unit: string; warehouseId: ID; stockByWarehouse?: Record<string, number>; supplierId?: ID; taxRate: number; expiry?: string;
   status: "active" | "inactive"; variants: string; customFields: string;
 }
 export interface Customer {
@@ -59,6 +59,7 @@ export interface Notification { id: ID; date: string; title: string; body: strin
 
 export interface AppState {
   onboarded: boolean;
+  counters?: { sale: number; purchase: number };
   business: Business;
   settings: Settings;
   branches: Branch[]; warehouses: Warehouse[]; categories: Category[];

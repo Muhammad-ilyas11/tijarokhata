@@ -16,6 +16,7 @@ import Reports from "@/modules/Reports";
 import Settings from "@/modules/Settings";
 import Onboarding from "@/modules/Onboarding";
 import { Input } from "@/components/ui";
+import { hashPin } from "@/lib/calc";
 import Assistant from "@/components/Assistant";
 
 const NAV: { view: View; icon: React.ReactNode; key: string }[] = [
@@ -39,6 +40,9 @@ export default function Home() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [unlocked, setUnlocked] = useState(false);
+  const [pinInput, setPinInput] = useState("");
+  const [pinError, setPinError] = useState(false);
   const unread = state.notifications.filter((n) => !n.read).length;
   const pendingSync = state.syncQueue.filter((s) => s.status === "pending").length;
 
@@ -54,6 +58,20 @@ export default function Home() {
   }, [query, state]);
 
   if (!ready) return <div className="flex min-h-screen items-center justify-center"><div className="animate-pulse text-emerald-600 font-bold text-xl">TIJAROKHATA…</div></div>;
+  if (state.settings.pinHash && !unlocked) return (
+    <div className="flex min-h-screen items-center justify-center p-4">
+      <form className="w-full max-w-xs rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xl dark:border-slate-800 dark:bg-slate-900"
+        onSubmit={(e) => { e.preventDefault(); if (hashPin(pinInput) === state.settings.pinHash) { setUnlocked(true); setPinError(false); } else setPinError(true); }}>
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-xl font-black text-white">T</div>
+        <h1 className="font-black">{t("appName")}</h1>
+        <p className="mb-4 text-sm text-slate-500">PIN لکھیں / Enter PIN</p>
+        <Input dir="ltr" type="password" inputMode="numeric" maxLength={8} autoFocus value={pinInput}
+          onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ""))} className="text-center text-2xl tracking-[0.5em]" />
+        {pinError && <p className="mt-2 text-sm text-red-600">Wrong PIN / غلط پن</p>}
+        <button type="submit" className="mt-4 w-full rounded-xl bg-emerald-600 px-4 py-2.5 font-bold text-white">Unlock / کھولیں</button>
+      </form>
+    </div>
+  );
   if (!state.onboarded) return <><Onboarding />{toast && <Toast msg={toast} />}</>;
 
   const go = (v: View) => { setView(v); setMenuOpen(false); setQuery(""); };
